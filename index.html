@@ -3,9 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Hollow Purple</title>
+<title>Hollow Purple - Gojo Satoru</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 
 <style>
+
 * {
     margin: 0;
     padding: 0;
@@ -13,163 +17,638 @@
 }
 
 body {
-    background: radial-gradient(circle, #18002e, #030008);
-    height: 100vh;
-    overflow: hidden;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-family: Arial, sans-serif;
+    background: #030008;
     color: white;
+    font-family: Arial, sans-serif;
+    overflow: hidden;
 }
 
-.container {
+#camera {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+    opacity: 0.65;
+}
+
+#canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.interface {
+    position: fixed;
+    top: 20px;
+    width: 100%;
     text-align: center;
+    z-index: 5;
+    pointer-events: none;
 }
 
 h1 {
-    color: #d9a0ff;
-    font-size: 38px;
-    letter-spacing: 5px;
-    text-shadow: 0 0 20px purple;
+    font-size: clamp(25px, 5vw, 45px);
+    letter-spacing: 7px;
+    color: #d8a0ff;
+    text-shadow: 0 0 20px #a000ff;
 }
 
-.orb {
-    width: 150px;
-    height: 150px;
-    margin: 90px auto;
-    border-radius: 50%;
-
-    background: radial-gradient(
-        circle,
-        white 2%,
-        #c7a0ff 15%,
-        #8a00ff 40%,
-        #3000a0 70%,
-        transparent 75%
-    );
-
-    box-shadow:
-        0 0 30px #a000ff,
-        0 0 70px #8a00ff,
-        0 0 120px #4b00ff;
-
-    animation: energy 2s infinite alternate;
-    position: relative;
+#status {
+    margin-top: 12px;
+    color: #ddd;
+    font-size: 15px;
 }
 
-.orb::before,
-.orb::after {
-    content: "";
-    position: absolute;
-    inset: -35px;
-    border: 3px solid #b000ff;
-    border-radius: 50%;
-    animation: rotate 3s linear infinite;
-}
-
-.orb::after {
-    inset: -55px;
-    border-color: #5b8cff;
-    animation-direction: reverse;
-    animation-duration: 4s;
-}
-
-@keyframes energy {
-    from {
-        transform: scale(0.8);
-        filter: brightness(0.8);
-    }
-    to {
-        transform: scale(1.2);
-        filter: brightness(1.8);
-    }
-}
-
-@keyframes rotate {
-    to {
-        transform: rotate(360deg);
-    }
+.controls {
+    position: fixed;
+    bottom: 30px;
+    width: 100%;
+    text-align: center;
+    z-index: 10;
 }
 
 button {
-    padding: 15px 35px;
-    background: purple;
-    border: 2px solid #d9a0ff;
-    color: white;
-    font-size: 18px;
+    padding: 14px 30px;
+    border: 1px solid #d9a0ff;
     border-radius: 30px;
+    background: #5c00a8;
+    color: white;
+    font-size: 16px;
     cursor: pointer;
-    box-shadow: 0 0 20px purple;
+    box-shadow: 0 0 25px #8a00ff;
 }
 
-button:hover {
-    background: #a000ff;
+button:disabled {
+    opacity: 0.6;
 }
 
-.flash {
-    animation: blast 1.2s ease-out;
+#instructions {
+    margin-top: 15px;
+    font-size: 13px;
+    color: #ccc;
+    line-height: 1.8;
 }
 
-@keyframes blast {
-    0% {
-        transform: scale(1);
-        opacity: 1;
-    }
-    50% {
-        transform: scale(5);
-        opacity: 0.8;
-    }
-    100% {
-        transform: scale(15);
-        opacity: 0;
-    }
+#flash {
+    position: fixed;
+    inset: 0;
+    background: white;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 20;
 }
 
-#message {
-    margin-top: 30px;
-    font-size: 24px;
-    color: #d9a0ff;
-    text-shadow: 0 0 15px purple;
-}
 </style>
 </head>
 
 <body>
 
-<div class="container">
+<video id="camera" autoplay playsinline></video>
 
-<h1>HOLLOW PURPLE</h1>
+<canvas id="canvas"></canvas>
 
-<div class="orb" id="orb"></div>
+<div class="interface">
+    <h1>HOLLOW PURPLE</h1>
+    <div id="status">CURSED ENERGY: DORMANT</div>
+</div>
 
-<button onclick="activate()">紫 — ACTIVATE</button>
+<div class="controls">
 
-<div id="message">Cursed Energy: Charging...</div>
+    <button id="start" onclick="startCamera()">
+        ACTIVATE CURSED ENERGY
+    </button>
+
+    <div id="instructions">
+        🔵 Index Finger = BLUE<br>
+        🔴 Middle Finger = RED<br>
+        🟣 Bring both fingers together = HOLLOW PURPLE
+    </div>
 
 </div>
 
+<div id="flash"></div>
+
 <script>
 
-function activate() {
+const video = document.getElementById("camera");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
 
-    const orb = document.getElementById("orb");
-    const message = document.getElementById("message");
+const statusText = document.getElementById("status");
+const startButton = document.getElementById("start");
 
-    message.innerHTML = "HOLLOW PURPLE!!";
+let audioContext;
+let cameraStarted = false;
+let chargingStart = 0;
+let lastBlast = 0;
+let lastSound = 0;
 
-    orb.classList.remove("flash");
+let blue = null;
+let red = null;
 
-    void orb.offsetWidth;
+let particles = [];
+let energy = 0;
+let blasting = false;
 
-    orb.classList.add("flash");
+function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
 
-    setTimeout(() => {
-        orb.classList.remove("flash");
-        message.innerHTML = "Cursed Energy: Charging...";
-    }, 1200);
+resize();
+window.addEventListener("resize", resize);
+
+
+// AUDIO SYSTEM
+
+function initAudio() {
+
+    if (!audioContext) {
+        audioContext = new (
+            window.AudioContext ||
+            window.webkitAudioContext
+        )();
+    }
+
+    if (audioContext.state === "suspended") {
+        audioContext.resume();
+    }
 
 }
+
+function tone(freq, duration, volume, type = "sine") {
+
+    if (!audioContext) return;
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(
+        freq,
+        audioContext.currentTime
+    );
+
+    gain.gain.setValueAtTime(
+        volume,
+        audioContext.currentTime
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        audioContext.currentTime + duration
+    );
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + duration);
+
+}
+
+function chargingSound() {
+
+    tone(90 + energy * 100, 0.3, 0.08, "sawtooth");
+
+}
+
+function blastSound() {
+
+    tone(45, 1.5, 0.4, "sawtooth");
+
+    setTimeout(() => {
+        tone(180, 1, 0.2, "sine");
+    }, 100);
+
+    setTimeout(() => {
+        tone(65, 1.8, 0.3, "triangle");
+    }, 250);
+
+}
+
+
+// CAMERA SYSTEM
+
+async function startCamera() {
+
+    try {
+
+        initAudio();
+
+        startButton.disabled = true;
+        startButton.innerText = "STARTING CAMERA...";
+
+        const hands = new Hands({
+            locateFile: (file) => {
+                return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
+            }
+        });
+
+        hands.setOptions({
+            maxNumHands: 1,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.7,
+            minTrackingConfidence: 0.7
+        });
+
+        hands.onResults(onResults);
+
+        const camera = new Camera(video, {
+            onFrame: async () => {
+                await hands.send({image: video});
+            },
+            width: 1280,
+            height: 720
+        });
+
+        await camera.start();
+
+        cameraStarted = true;
+
+        startButton.innerText = "CURSED ENERGY ACTIVE";
+
+        statusText.innerText = "SHOW YOUR HAND";
+
+    }
+
+    catch(error) {
+
+        console.error(error);
+
+        statusText.innerText = "CAMERA ERROR - CHECK PERMISSION";
+
+        startButton.disabled = false;
+        startButton.innerText = "TRY AGAIN";
+
+    }
+
+}
+
+
+// HAND TRACKING
+
+function onResults(results) {
+
+    blue = null;
+    red = null;
+
+    if (!results.multiHandLandmarks ||
+        results.multiHandLandmarks.length === 0) {
+
+        statusText.innerText = "SHOW YOUR HAND";
+        return;
+
+    }
+
+    const hand = results.multiHandLandmarks[0];
+
+    // Index fingertip
+    const index = hand[8];
+
+    // Middle fingertip
+    const middle = hand[12];
+
+    blue = {
+        x: (1 - index.x) * canvas.width,
+        y: index.y * canvas.height
+    };
+
+    red = {
+        x: (1 - middle.x) * canvas.width,
+        y: middle.y * canvas.height
+    };
+
+}
+
+
+// ENERGY DRAWING
+
+function drawEnergy(x, y, color, radius) {
+
+    const gradient = ctx.createRadialGradient(
+        x, y, 2,
+        x, y, radius * 2
+    );
+
+    gradient.addColorStop(0, "white");
+    gradient.addColorStop(0.15, color);
+    gradient.addColorStop(0.5, color);
+    gradient.addColorStop(1, "transparent");
+
+    ctx.save();
+
+    ctx.globalCompositeOperation = "lighter";
+
+    ctx.fillStyle = gradient;
+
+    ctx.beginPath();
+
+    ctx.arc(x, y, radius * 2, 0, Math.PI * 2);
+
+    ctx.fill();
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+
+    ctx.arc(
+        x, y,
+        radius * 1.2,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.stroke();
+
+    ctx.restore();
+
+}
+
+
+// PARTICLES
+
+function createParticles(x, y, color, amount) {
+
+    for (let i = 0; i < amount; i++) {
+
+        particles.push({
+
+            x: x,
+            y: y,
+
+            vx: (Math.random() - 0.5) * 12,
+            vy: (Math.random() - 0.5) * 12,
+
+            life: 1,
+
+            color: color
+
+        });
+
+    }
+
+}
+
+function updateParticles() {
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+
+        const p = particles[i];
+
+        p.x += p.vx;
+        p.y += p.vy;
+
+        p.life -= 0.015;
+
+        ctx.globalAlpha = Math.max(0, p.life);
+
+        drawEnergy(p.x, p.y, p.color, 5);
+
+        ctx.globalAlpha = 1;
+
+        if (p.life <= 0) {
+            particles.splice(i, 1);
+        }
+
+    }
+
+}
+
+
+// HOLLOW PURPLE
+
+function hollowPurple(x, y) {
+
+    ctx.save();
+
+    ctx.globalCompositeOperation = "lighter";
+
+    // Main energy sphere
+
+    const gradient = ctx.createRadialGradient(
+        x, y, 2,
+        x, y, 100 + energy * 100
+    );
+
+    gradient.addColorStop(0, "white");
+    gradient.addColorStop(0.15, "#e7baff");
+    gradient.addColorStop(0.4, "#a000ff");
+    gradient.addColorStop(0.75, "#4b00a8");
+    gradient.addColorStop(1, "transparent");
+
+    ctx.fillStyle = gradient;
+
+    ctx.beginPath();
+
+    ctx.arc(
+        x, y,
+        100 + energy * 100,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+
+    // Rotating energy rings
+
+    const time = Date.now() / 300;
+
+    for (let i = 0; i < 5; i++) {
+
+        ctx.beginPath();
+
+        ctx.strokeStyle = i % 2
+            ? "#b000ff"
+            : "#ffffff";
+
+        ctx.lineWidth = 3;
+
+        ctx.ellipse(
+            x,
+            y,
+            100 + i * 15,
+            35 + i * 12,
+            time + i,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.stroke();
+
+    }
+
+    ctx.restore();
+
+}
+
+
+// MAIN ANIMATION
+
+function animate() {
+
+    requestAnimationFrame(animate);
+
+    ctx.clearRect(
+        0, 0,
+        canvas.width,
+        canvas.height
+    );
+
+    if (blue && red) {
+
+        const dx = blue.x - red.x;
+        const dy = blue.y - red.y;
+
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        const centerX = (blue.x + red.x) / 2;
+        const centerY = (blue.y + red.y) / 2;
+
+        // Blue energy
+
+        drawEnergy(
+            blue.x,
+            blue.y,
+            "#008cff",
+            30
+        );
+
+        // Red energy
+
+        drawEnergy(
+            red.x,
+            red.y,
+            "#ff183c",
+            30
+        );
+
+        // Energy connection
+
+        if (distance < 170) {
+
+            ctx.save();
+
+            ctx.globalCompositeOperation = "lighter";
+
+            ctx.strokeStyle = "#b45aff";
+            ctx.lineWidth = 5;
+
+            ctx.shadowBlur = 30;
+            ctx.shadowColor = "#a000ff";
+
+            ctx.beginPath();
+
+            ctx.moveTo(blue.x, blue.y);
+            ctx.lineTo(red.x, red.y);
+
+            ctx.stroke();
+
+            ctx.restore();
+
+        }
+
+        // Fusion
+
+        if (distance < 100) {
+
+            if (!chargingStart) {
+                chargingStart = Date.now();
+            }
+
+            energy = Math.min(
+                1,
+                (Date.now() - chargingStart) / 1800
+            );
+
+            statusText.innerText =
+                "HOLLOW PURPLE CHARGING: " +
+                Math.floor(energy * 100) + "%";
+
+            hollowPurple(centerX, centerY);
+
+            if (Date.now() - lastSound > 350) {
+
+                chargingSound();
+
+                lastSound = Date.now();
+
+            }
+
+            if (energy >= 1 &&
+                Date.now() - lastBlast > 4000) {
+
+                blast(centerX, centerY);
+
+            }
+
+        } else {
+
+            chargingStart = 0;
+            energy = 0;
+
+            statusText.innerText =
+                "BLUE + RED: APPROACHING";
+
+        }
+
+    }
+
+    updateParticles();
+
+}
+
+
+// BLAST EFFECT
+
+function blast(x, y) {
+
+    if (blasting) return;
+
+    blasting = true;
+
+    lastBlast = Date.now();
+
+    statusText.innerText = "HOLLOW PURPLE!!";
+
+    blastSound();
+
+    createParticles(x, y, "#a000ff", 100);
+    createParticles(x, y, "#ffffff", 50);
+
+    const flash = document.getElementById("flash");
+
+    flash.animate(
+        [
+            {opacity: 0},
+            {opacity: 0.8},
+            {opacity: 0}
+        ],
+        {
+            duration: 700
+        }
+    );
+
+    setTimeout(() => {
+
+        blasting = false;
+
+        statusText.innerText =
+            "CURSED ENERGY READY";
+
+        chargingStart = 0;
+        energy = 0;
+
+    }, 2000);
+
+}
+
+animate();
 
 </script>
 
