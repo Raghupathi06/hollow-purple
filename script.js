@@ -6,6 +6,20 @@ const message = document.getElementById("message");
 const button = document.getElementById("startBtn");
 const glitch = document.querySelector(".glitch");
 
+// ADD HERE
+const canvas = document.getElementById("vfx");
+const ctx = canvas.getContext("2d");
+
+let particles = [];
+let particleActive = false;
+
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
 const wait = ms =>
     new Promise(resolve => setTimeout(resolve, ms));
 
