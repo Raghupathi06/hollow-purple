@@ -1,3 +1,4 @@
+
 const video = document.getElementById("camera");
 const canvas = document.getElementById("effects");
 const ctx = canvas.getContext("2d");
@@ -7,11 +8,20 @@ const purpleBtn = document.getElementById("activatePurple");
 const statusText = document.getElementById("status");
 
 let hands;
-let stream;
 let cameraRunning = false;
 let processing = false;
-let purpleTime = 0;
-let lastHand = null;
+let handData = null;
+
+let projectiles = [];
+let particles = [];
+
+let lastBlueShot = 0;
+let lastRedShot = 0;
+let lastPurpleShot = 0;
+
+const BLUE = "#168aff";
+const RED = "#ff2020";
+const PURPLE = "#b000ff";
 
 function resizeCanvas() {
     const dpr = window.devicePixelRatio || 1;
@@ -26,19 +36,16 @@ resizeCanvas();
 window.addEventListener("resize", resizeCanvas);
 
 // ENERGY BALL
-
-function energyBall(x, y, color, radius = 24) {
+function energyBall(x, y, color, radius = 20) {
     const glow = ctx.createRadialGradient(
-        x, y, 2,
-        x, y, radius * 2.5
+        x, y, 1, x, y, radius * 2.5
     );
 
     glow.addColorStop(0, "#ffffff");
-    glow.addColorStop(0.2, color);
+    glow.addColorStop(0.25, color);
     glow.addColorStop(1, "transparent");
 
     ctx.save();
-
     ctx.fillStyle = glow;
     ctx.shadowColor = color;
     ctx.shadowBlur = 30;
@@ -50,7 +57,6 @@ function energyBall(x, y, color, radius = 24) {
     ctx.restore();
 
     ctx.save();
-
     ctx.fillStyle = color;
     ctx.shadowColor = color;
     ctx.shadowBlur = 25;
@@ -62,30 +68,58 @@ function energyBall(x, y, color, radius = 24) {
     ctx.restore();
 }
 
-// LIGHTNING
+// SHOOT PROJECTILE
+function shoot(x, y, color, type) {
+    projectiles.push({
+        x,
+        y,
+        startX: x,
+        startY: y,
+        vx: (Math.random() - 0.5) * 2,
+        vy: -13,
+        color,
+        type,
+        life: 65,
+        radius: type === "purple" ? 35 : 17,
+        trail: []
+    });
+}
 
+// PARTICLE EFFECT
+function burst(x, y, color) {
+    for (let i = 0; i < 18; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2 + Math.random() * 6;
+
+        particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            color,
+            life: 25
+        });
+    }
+}
+
+// DRAW LIGHTNING
 function lightning(x1, y1, x2, y2, color) {
     ctx.save();
 
     ctx.strokeStyle = color;
     ctx.shadowColor = color;
-    ctx.shadowBlur = 15;
+    ctx.shadowBlur = 20;
     ctx.lineWidth = 3;
 
     ctx.beginPath();
     ctx.moveTo(x1, y1);
 
-    const steps = 8;
-
-    for (let i = 1; i <= steps; i++) {
-        const t = i / steps;
-
-        const x = x1 + (x2 - x1) * t;
-        const y = y1 + (y2 - y1) * t;
+    for (let i = 1; i <= 7; i++) {
+        const t = i / 7;
 
         ctx.lineTo(
-            x + (Math.random() - 0.5) * 18,
-            y + (Math.random() - 0.5) * 18
+            x1 + (x2 - x1) * t + (Math.random() - 0.5) * 20,
+            y1 + (y2 - y1) * t + (Math.random() - 0.5) * 20
         );
     }
 
@@ -93,114 +127,176 @@ function lightning(x1, y1, x2, y2, color) {
     ctx.restore();
 }
 
-// PURPLE EXPLOSION
+// DRAW PROJECTILES
+function updateProjectiles() {
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
 
-function hollowPurple(x, y) {
-    const radius = 55 + Math.sin(Date.now() / 100) * 12;
+        p.trail.push({ x: p.x, y: p.y });
 
-    energyBall(x, y, "#a000ff", radius);
+        if (p.trail.length > 9) {
+            p.trail.shift();
+        }
 
-    energyBall(x, y, "#e9baff", radius * 0.45);
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life--;
 
-    for (let i = 0; i < 8; i++) {
-        const angle = Math.random() * Math.PI * 2;
+        // Energy trail
+        for (let j = 1; j < p.trail.length; j++) {
+            const a = p.trail[j - 1];
+            const b = p.trail[j];
 
-        const distance = radius * 1.7;
+            ctx.save();
+            ctx.strokeStyle = p.color;
+            ctx.globalAlpha = j / p.trail.length;
+            ctx.lineWidth = p.type === "purple" ? 9 : 5;
+            ctx.shadowColor = p.color;
+            ctx.shadowBlur = 20;
 
-        const px = x + Math.cos(angle) * distance;
-        const py = y + Math.sin(angle) * distance;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
 
-        lightning(x, y, px, py, "#dca0ff");
+            ctx.restore();
+        }
+
+        energyBall(p.x, p.y, p.color, p.radius);
+
+        if (p.type === "purple") {
+            lightning(
+                p.x, p.y,
+                p.x + Math.random() * 70 - 35,
+                p.y + 45,
+                "#e5b5ff"
+            );
+        }
+
+        if (
+            p.life <= 0 ||
+            p.y < -100 ||
+            p.x < -100 ||
+            p.x > window.innerWidth + 100
+        ) {
+            burst(p.x, p.y, p.color);
+            projectiles.splice(i, 1);
+        }
     }
 }
 
-// HAND TRACKING
+// UPDATE PARTICLES
+function updateParticles() {
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
 
-hands = new Hands({
-    locateFile: file =>
-        `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
-});
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life--;
 
-hands.setOptions({
-    maxNumHands: 1,
-    modelComplexity: 1,
-    minDetectionConfidence: 0.65,
-    minTrackingConfidence: 0.65
-});
+        ctx.globalAlpha = Math.max(0, p.life / 25);
+        energyBall(p.x, p.y, p.color, 3);
+        ctx.globalAlpha = 1;
 
-hands.onResults(results => {
+        if (p.life <= 0) {
+            particles.splice(i, 1);
+        }
+    }
+}
 
-    ctx.clearRect(
-        0, 0,
-        window.innerWidth,
-        window.innerHeight
-    );
-
-    if (!results.multiHandLandmarks ||
-        results.multiHandLandmarks.length === 0) {
-
-        lastHand = null;
+// HAND DETECTION
+function onHandResults(results) {
+    if (
+        !results.multiHandLandmarks ||
+        results.multiHandLandmarks.length === 0
+    ) {
+        handData = null;
         statusText.textContent = "SHOW YOUR HAND";
         return;
     }
 
     const hand = results.multiHandLandmarks[0];
 
-    // Index fingertip
     const index = hand[8];
+    const indexJoint = hand[6];
 
-    // Middle fingertip
     const middle = hand[12];
+    const middleJoint = hand[10];
 
-    // Mirror coordinates to match camera
     const x1 = (1 - index.x) * window.innerWidth;
     const y1 = index.y * window.innerHeight;
 
     const x2 = (1 - middle.x) * window.innerWidth;
     const y2 = middle.y * window.innerHeight;
 
-    // Blue on index
-    energyBall(x1, y1, "#168aff", 22);
+    const indexExtended = index.y < indexJoint.y;
+    const middleExtended = middle.y < middleJoint.y;
 
-    // Red on middle
-    energyBall(x2, y2, "#ff2020", 22);
-
-    // Distance between fingers
     const distance = Math.hypot(x1 - x2, y1 - y2);
+    const now = Date.now();
 
-    if (distance < 65) {
+    handData = { x1, y1, x2, y2 };
 
-        statusText.textContent = "BLUE + RED";
+    // BLUE SHOOTING
+    if (indexExtended && now - lastBlueShot > 500) {
+        shoot(x1, y1, BLUE, "blue");
+        lastBlueShot = now;
+    }
 
+    // RED SHOOTING
+    if (middleExtended && now - lastRedShot > 500) {
+        shoot(x2, y2, RED, "red");
+        lastRedShot = now;
+    }
+
+    // HOLLOW PURPLE COMBINATION
+    if (distance < 65 && now - lastPurpleShot > 1800) {
         const centerX = (x1 + x2) / 2;
         const centerY = (y1 + y2) / 2;
 
-        if (!purpleTime) {
-            purpleTime = Date.now();
-        }
+        shoot(centerX, centerY, PURPLE, "purple");
+        burst(centerX, centerY, "#dca0ff");
 
-        if (Date.now() - purpleTime > 900) {
-            hollowPurple(centerX, centerY);
-            statusText.textContent = "HOLLOW PURPLE!";
-        }
-
-    } else {
-        purpleTime = 0;
+        lastPurpleShot = now;
+        statusText.textContent = "HOLLOW PURPLE!";
+    } else if (distance >= 65) {
         statusText.textContent = "CURSED ENERGY DETECTED";
+    } else {
+        statusText.textContent = "BLUE + RED COMBINING";
+    }
+}
+
+// MAIN ANIMATION
+function animate() {
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+    if (handData) {
+        energyBall(handData.x1, handData.y1, BLUE, 12);
+        energyBall(handData.x2, handData.y2, RED, 12);
     }
 
-    lastHand = { x1, y1, x2, y2 };
-});
+    updateProjectiles();
+    updateParticles();
 
-// CAMERA START
+    requestAnimationFrame(animate);
+}
 
+animate();
+
+// START CAMERA
 startBtn.addEventListener("click", async () => {
-
     try {
-
         statusText.textContent = "OPENING CAMERA...";
 
-        stream = await navigator.mediaDevices.getUserMedia({
+        if (!navigator.mediaDevices?.getUserMedia) {
+            throw new Error("Camera unavailable. Open the HTTPS site in Chrome.");
+        }
+
+        if (typeof Hands === "undefined") {
+            throw new Error("MediaPipe failed to load. Check internet connection.");
+        }
+
+        const stream = await navigator.mediaDevices.getUserMedia({
             audio: false,
             video: {
                 facingMode: "user",
@@ -210,37 +306,41 @@ startBtn.addEventListener("click", async () => {
         });
 
         video.srcObject = stream;
-
         await video.play();
 
-        document.body.classList.add("camera-active");
+        hands = new Hands({
+            locateFile: file =>
+                `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+
+        hands.setOptions({
+            maxNumHands: 1,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.65,
+            minTrackingConfidence: 0.65
+        });
+
+        hands.onResults(onHandResults);
 
         cameraRunning = true;
+        document.body.classList.add("camera-active");
 
         purpleBtn.disabled = false;
-
         statusText.textContent = "SHOW YOUR HAND";
 
         processCamera();
 
     } catch (error) {
-
         console.error(error);
-
-        statusText.textContent =
-            "CAMERA ERROR: CHECK PERMISSION";
-
+        statusText.textContent = "ERROR: " + error.message;
     }
 });
 
-// PROCESS CAMERA
-
+// PROCESS CAMERA FRAMES
 async function processCamera() {
-
     if (!cameraRunning) return;
 
     if (video.readyState >= 2 && !processing) {
-
         processing = true;
 
         try {
@@ -256,18 +356,17 @@ async function processCamera() {
 }
 
 // MANUAL PURPLE BUTTON
-
 purpleBtn.addEventListener("click", () => {
-
-    if (!lastHand) {
+    if (!handData) {
         statusText.textContent = "SHOW YOUR HAND FIRST";
         return;
     }
 
-    const x = (lastHand.x1 + lastHand.x2) / 2;
-    const y = (lastHand.y1 + lastHand.y2) / 2;
+    const x = (handData.x1 + handData.x2) / 2;
+    const y = (handData.y1 + handData.y2) / 2;
 
-    hollowPurple(x, y);
+    shoot(x, y, PURPLE, "purple");
+    burst(x, y, "#dca0ff");
 
     statusText.textContent = "HOLLOW PURPLE!";
 });
