@@ -1,287 +1,273 @@
-const blue = document.getElementById("blue");
-const red = document.getElementById("red");
-const purple = document.getElementById("purple");
-
-const message = document.getElementById("message");
-const button = document.getElementById("startBtn");
-const glitch = document.getElementById("glitch");
-
-const canvas = document.getElementById("vfx");
+const video = document.getElementById("camera");
+const canvas = document.getElementById("effects");
 const ctx = canvas.getContext("2d");
 
-let particles = [];
-let particleActive = false;
-let lightningActive = false;
+const startBtn = document.getElementById("startCamera");
+const purpleBtn = document.getElementById("activatePurple");
+const statusText = document.getElementById("status");
 
-let running = false;
-
-const wait = ms =>
-    new Promise(resolve => setTimeout(resolve, ms));
-
-/* CANVAS SIZE */
+let hands;
+let stream;
+let cameraRunning = false;
+let processing = false;
+let purpleTime = 0;
+let lastHand = null;
 
 function resizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
 
-    const rect = canvas.getBoundingClientRect();
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
 
-    canvas.width = rect.width * devicePixelRatio;
-    canvas.height = rect.height * devicePixelRatio;
-
-    ctx.setTransform(
-        devicePixelRatio,
-        0,
-        0,
-        devicePixelRatio,
-        0,
-        0
-    );
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
 resizeCanvas();
-
 window.addEventListener("resize", resizeCanvas);
 
-/* PARTICLE CREATION */
+// ENERGY BALL
 
-function createParticles() {
-
-    particles = [];
-
-    const cx = canvas.clientWidth / 2;
-    const cy = canvas.clientHeight / 2;
-
-    for (let i = 0; i < 140; i++) {
-
-        particles.push({
-
-            x: cx,
-            y: cy,
-
-            angle: Math.random() * Math.PI * 2,
-
-            speed: Math.random() * 4 + 1,
-
-            size: Math.random() * 3 + 1,
-
-            life: 100
-
-        });
-    }
-}
-
-/* LIGHTNING */
-
-function drawLightning() {
-
-    const cx = canvas.clientWidth / 2;
-    const cy = canvas.clientHeight / 2;
-
-    ctx.save();
-
-    ctx.strokeStyle = "#e6a0ff";
-    ctx.shadowColor = "#b000ff";
-    ctx.shadowBlur = 20;
-
-    ctx.lineWidth = 2;
-
-    for (let j = 0; j < 5; j++) {
-
-        ctx.beginPath();
-
-        let x = cx;
-        let y = cy;
-
-        ctx.moveTo(x, y);
-
-        for (let i = 0; i < 8; i++) {
-
-            x += (Math.random() - .5) * 45;
-            y += (Math.random() - .5) * 45;
-
-            ctx.lineTo(x, y);
-        }
-
-        ctx.stroke();
-    }
-
-    ctx.restore();
-}
-
-/* SHOCKWAVE */
-
-let shockwave = 0;
-
-function drawShockwave() {
-
-    const cx = canvas.clientWidth / 2;
-    const cy = canvas.clientHeight / 2;
-
-    ctx.save();
-
-    ctx.beginPath();
-
-    ctx.arc(cx, cy, shockwave, 0, Math.PI * 2);
-
-    ctx.strokeStyle = "#d77aff";
-    ctx.lineWidth = 5;
-
-    ctx.shadowColor = "#b000ff";
-    ctx.shadowBlur = 30;
-
-    ctx.stroke();
-
-    ctx.restore();
-
-    shockwave += 12;
-
-    if (shockwave > 350) {
-        shockwave = 0;
-    }
-}
-
-/* PARTICLE ANIMATION */
-
-function animateParticles() {
-
-    ctx.clearRect(
-        0,
-        0,
-        canvas.clientWidth,
-        canvas.clientHeight
+function energyBall(x, y, color, radius = 24) {
+    const glow = ctx.createRadialGradient(
+        x, y, 2,
+        x, y, radius * 2.5
     );
 
-    if (particleActive) {
+    glow.addColorStop(0, "#ffffff");
+    glow.addColorStop(0.2, color);
+    glow.addColorStop(1, "transparent");
 
-        particles.forEach(p => {
+    ctx.save();
 
-            p.x += Math.cos(p.angle) * p.speed;
-            p.y += Math.sin(p.angle) * p.speed;
+    ctx.fillStyle = glow;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 30;
 
-            p.angle += .015;
+    ctx.beginPath();
+    ctx.arc(x, y, radius * 2.5, 0, Math.PI * 2);
+    ctx.fill();
 
-            p.life--;
+    ctx.restore();
 
-            ctx.beginPath();
+    ctx.save();
 
-            ctx.arc(
-                p.x,
-                p.y,
-                p.size,
-                0,
-                Math.PI * 2
-            );
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 25;
 
-            ctx.fillStyle = "#e4a0ff";
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
 
-            ctx.shadowBlur = 20;
-            ctx.shadowColor = "#b000ff";
-
-            ctx.fill();
-
-        });
-
-        particles = particles.filter(p => p.life > 0);
-
-    }
-
-    if (lightningActive) {
-        drawLightning();
-    }
-
-    requestAnimationFrame(animateParticles);
+    ctx.restore();
 }
 
-animateParticles();
+// LIGHTNING
 
-/* HOLLOW PURPLE SEQUENCE */
+function lightning(x1, y1, x2, y2, color) {
+    ctx.save();
 
-button.addEventListener("click", async () => {
+    ctx.strokeStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 15;
+    ctx.lineWidth = 3;
 
-    if (running) return;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
 
-    running = true;
-    button.disabled = true;
+    const steps = 8;
 
-    blue.className = "orb blue";
-    red.className = "orb red";
-    purple.className = "orb purple";
+    for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
 
-    glitch.classList.remove("active");
+        const x = x1 + (x2 - x1) * t;
+        const y = y1 + (y2 - y1) * t;
 
-    particleActive = false;
-    lightningActive = false;
+        ctx.lineTo(
+            x + (Math.random() - 0.5) * 18,
+            y + (Math.random() - 0.5) * 18
+        );
+    }
 
-    particles = [];
+    ctx.stroke();
+    ctx.restore();
+}
 
-    shockwave = 0;
+// PURPLE EXPLOSION
 
-    /* BLUE */
+function hollowPurple(x, y) {
+    const radius = 55 + Math.sin(Date.now() / 100) * 12;
 
-    message.textContent = "CURSED TECHNIQUE: BLUE";
+    energyBall(x, y, "#a000ff", radius);
 
-    blue.classList.add("active", "orbit");
+    energyBall(x, y, "#e9baff", radius * 0.45);
 
-    await wait(1800);
+    for (let i = 0; i < 8; i++) {
+        const angle = Math.random() * Math.PI * 2;
 
-    /* RED */
+        const distance = radius * 1.7;
 
-    message.textContent = "REVERSAL: RED";
+        const px = x + Math.cos(angle) * distance;
+        const py = y + Math.sin(angle) * distance;
 
-    red.classList.add("active", "orbit");
+        lightning(x, y, px, py, "#dca0ff");
+    }
+}
 
-    await wait(2000);
+// HAND TRACKING
 
-    /* COLLISION */
+hands = new Hands({
+    locateFile: file =>
+        `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+});
 
-    message.textContent = "BLUE + RED";
+hands.setOptions({
+    maxNumHands: 1,
+    modelComplexity: 1,
+    minDetectionConfidence: 0.65,
+    minTrackingConfidence: 0.65
+});
 
-    blue.style.transform = "translateX(100px)";
-    red.style.transform = "translateX(-100px)";
+hands.onResults(results => {
 
-    await wait(1200);
+    ctx.clearRect(
+        0, 0,
+        window.innerWidth,
+        window.innerHeight
+    );
 
-    blue.classList.remove("active");
-    red.classList.remove("active");
+    if (!results.multiHandLandmarks ||
+        results.multiHandLandmarks.length === 0) {
 
-    /* HOLLOW PURPLE */
+        lastHand = null;
+        statusText.textContent = "SHOW YOUR HAND";
+        return;
+    }
 
-    message.textContent = "HOLLOW PURPLE";
+    const hand = results.multiHandLandmarks[0];
 
-    purple.classList.add("active", "explode");
+    // Index fingertip
+    const index = hand[8];
 
-    glitch.classList.add("active");
+    // Middle fingertip
+    const middle = hand[12];
 
-    particleActive = true;
-    lightningActive = true;
+    // Mirror coordinates to match camera
+    const x1 = (1 - index.x) * window.innerWidth;
+    const y1 = index.y * window.innerHeight;
 
-    createParticles();
+    const x2 = (1 - middle.x) * window.innerWidth;
+    const y2 = middle.y * window.innerHeight;
 
-    shockwave = 5;
+    // Blue on index
+    energyBall(x1, y1, "#168aff", 22);
 
-    await wait(3500);
+    // Red on middle
+    energyBall(x2, y2, "#ff2020", 22);
 
-    /* FINISH */
+    // Distance between fingers
+    const distance = Math.hypot(x1 - x2, y1 - y2);
 
-    purple.classList.remove("active", "explode");
+    if (distance < 65) {
 
-    glitch.classList.remove("active");
+        statusText.textContent = "BLUE + RED";
 
-    particleActive = false;
-    lightningActive = false;
+        const centerX = (x1 + x2) / 2;
+        const centerY = (y1 + y2) / 2;
 
-    particles = [];
+        if (!purpleTime) {
+            purpleTime = Date.now();
+        }
 
-    blue.style.transform = "";
-    red.style.transform = "";
+        if (Date.now() - purpleTime > 900) {
+            hollowPurple(centerX, centerY);
+            statusText.textContent = "HOLLOW PURPLE!";
+        }
 
-    message.textContent = "TECHNIQUE COMPLETE";
+    } else {
+        purpleTime = 0;
+        statusText.textContent = "CURSED ENERGY DETECTED";
+    }
 
-    await wait(1500);
+    lastHand = { x1, y1, x2, y2 };
+});
 
-    message.textContent = "CURSED TECHNIQUE";
+// CAMERA START
 
-    button.disabled = false;
+startBtn.addEventListener("click", async () => {
 
-    running = false;
+    try {
 
+        statusText.textContent = "OPENING CAMERA...";
+
+        stream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+                facingMode: "user",
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+            }
+        });
+
+        video.srcObject = stream;
+
+        await video.play();
+
+        document.body.classList.add("camera-active");
+
+        cameraRunning = true;
+
+        purpleBtn.disabled = false;
+
+        statusText.textContent = "SHOW YOUR HAND";
+
+        processCamera();
+
+    } catch (error) {
+
+        console.error(error);
+
+        statusText.textContent =
+            "CAMERA ERROR: CHECK PERMISSION";
+
+    }
+});
+
+// PROCESS CAMERA
+
+async function processCamera() {
+
+    if (!cameraRunning) return;
+
+    if (video.readyState >= 2 && !processing) {
+
+        processing = true;
+
+        try {
+            await hands.send({ image: video });
+        } catch (error) {
+            console.error(error);
+        }
+
+        processing = false;
+    }
+
+    requestAnimationFrame(processCamera);
+}
+
+// MANUAL PURPLE BUTTON
+
+purpleBtn.addEventListener("click", () => {
+
+    if (!lastHand) {
+        statusText.textContent = "SHOW YOUR HAND FIRST";
+        return;
+    }
+
+    const x = (lastHand.x1 + lastHand.x2) / 2;
+    const y = (lastHand.y1 + lastHand.y2) / 2;
+
+    hollowPurple(x, y);
+
+    statusText.textContent = "HOLLOW PURPLE!";
 });
