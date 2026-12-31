@@ -1,55 +1,41 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>Gojo Satoru - Hollow Purple</title>
+    <title>Gojo - Hollow Purple AR</title>
 
     <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
 </head>
 
 <body>
 
-    <main class="scene">
+    <main id="app">
 
-        <h1>GOJO SATORU</h1>
-        <p class="subtitle">THE STRONGEST SORCERER</p>
+        <video id="camera" autoplay playsinline></video>
 
-        <div class="character">
+        <canvas id="effects"></canvas>
 
-            <div class="aura"></div>
+        <div class="interface">
 
-            <div class="hand">
+            <h1>HOLLOW PURPLE</h1>
 
-                <div class="palm"></div>
+            <p id="status">READY TO SUMMON</p>
 
-                <div class="finger index"></div>
-                <div class="finger middle"></div>
-                <div class="finger ring"></div>
-                <div class="finger little"></div>
+            <button id="startCamera">
+                START CAMERA
+            </button>
 
-                <div class="thumb"></div>
-
-            </div>
-
-            <div class="orb blue" id="blue"></div>
-            <div class="orb red" id="red"></div>
-            <div class="orb purple" id="purple"></div>
+            <button id="activatePurple" disabled>
+                SUMMON PURPLE
+            </button>
 
         </div>
-
-        <canvas id="vfx"></canvas>
-
-        <div class="glitch" id="glitch"></div>
-
-        <h2 id="message">CURSED TECHNIQUE</h2>
-
-        <button id="startBtn">
-            HOLLOW PURPLE
-        </button>
 
     </main>
 
