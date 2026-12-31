@@ -1,289 +1,404 @@
-// =====================================
-// HOLLOW PURPLE - GOJO SATORU
-// Hand Gesture Energy Engine
-// =====================================
-
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 
 const video = document.getElementById("camera");
 const statusText = document.getElementById("status");
 const startButton = document.getElementById("start");
-const flash = document.getElementById("flash");
 
 let particles = [];
-let hands = null;
-let camera = null;
-let isRunning = false;
+let hands;
+let camera;
 
-let currentGesture = "DORMANT";
+let handPositions = [];
 
-// =====================================
-// CANVAS SETUP
-// =====================================
+let purpleActive = false;
+let lastPurpleTime = 0;
 
 function resizeCanvas() {
-canvas.width = window.innerWidth;
-canvas.height = window.innerHeight;
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
 }
 
 resizeCanvas();
+
 window.addEventListener("resize", resizeCanvas);
 
-// =====================================
-// PARTICLE ENGINE
-// =====================================
+// CREATE PARTICLES
 
-function createEnergy(x, y, color, amount = 8) {
+function createParticles(x, y, color, amount) {
 
-for (let i = 0; i < amount; i++) {
+    for (let i = 0; i < amount; i++) {
 
-    const angle = Math.random() * Math.PI * 2;
-    const speed = Math.random() * 7 + 2;
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 5 + 1;
 
-    particles.push({
-        x,
-        y,
+        particles.push({
 
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
+            x: x,
+            y: y,
 
-        size: Math.random() * 5 + 2,
-        life: 1,
-        color
-    });
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+
+            size: Math.random() * 5 + 2,
+
+            life: 1,
+
+            color: color
+
+        });
+
+    }
+
 }
 
-}
+// DRAW ENERGY ORB
 
-// =====================================
-// ENERGY FUNCTIONS
-// =====================================
+function drawOrb(x, y, color, radius) {
 
-function blueEnergy(x, y) {
-createEnergy(x, y, "#008cff", 5);
-}
+    const glow = ctx.createRadialGradient(
+        x, y, 2,
+        x, y, radius
+    );
 
-function redEnergy(x, y) {
-createEnergy(x, y, "#ff183c", 5);
-}
+    glow.addColorStop(0, "#ffffff");
+    glow.addColorStop(0.2, color);
+    glow.addColorStop(1, "transparent");
 
-function purpleEnergy(x, y) {
-createEnergy(x, y, "#a000ff", 12);
-createEnergy(x, y, "#ffffff", 5);
-}
-
-// =====================================
-// PARTICLE RENDERING
-// =====================================
-
-function updateEnergy() {
-
-ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-particles = particles.filter(p => p.life > 0);
-
-for (const p of particles) {
-
-    p.x += p.vx;
-    p.y += p.vy;
-
-    p.life -= 0.018;
-
-    ctx.globalAlpha = Math.max(0, p.life);
-
-    ctx.shadowBlur = 20;
-    ctx.shadowColor = p.color;
-
-    ctx.fillStyle = p.color;
+    ctx.fillStyle = glow;
 
     ctx.beginPath();
-    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+
+    ctx.arc(
+        x,
+        y,
+        radius,
+        0,
+        Math.PI * 2
+    );
+
     ctx.fill();
-}
-
-ctx.globalAlpha = 1;
-ctx.shadowBlur = 0;
-
-requestAnimationFrame(updateEnergy);
 
 }
 
-updateEnergy();
+// DRAW PURPLE ENERGY
 
-// =====================================
-// STATUS DISPLAY
-// =====================================
+function drawPurple(x, y) {
 
-function setStatus(message) {
-statusText.textContent = "CURSED ENERGY: " + message;
-}
+    const time = Date.now() * 0.005;
 
-// =====================================
-// HAND POSITION
-// =====================================
+    const radius = 55 + Math.sin(time * 3) * 8;
 
-function getPosition(landmark) {
+    ctx.save();
 
-return {
-    x: (1 - landmark.x) * canvas.width,
-    y: landmark.y * canvas.height
-};
+    ctx.shadowBlur = 40;
+    ctx.shadowColor = "#a000ff";
 
-}
+    drawOrb(x, y, "#9b00ff", radius);
 
-// =====================================
-// FINGER DETECTION
-// =====================================
+    ctx.strokeStyle = "#e6b3ff";
+    ctx.lineWidth = 3;
 
-function isFingerOpen(landmarks, tip, pip) {
+    for (let i = 0; i < 3; i++) {
 
-return landmarks[tip].y < landmarks[pip].y;
+        ctx.beginPath();
 
-}
+        ctx.arc(
+            x,
+            y,
+            radius + i * 12,
+            time + i,
+            time + i + Math.PI * 1.5
+        );
 
-// =====================================
-// GESTURE RECOGNITION
-// =====================================
+        ctx.stroke();
 
-function detectGesture(landmarks) {
+    }
 
-const indexOpen = isFingerOpen(landmarks, 8, 6);
-const middleOpen = isFingerOpen(landmarks, 12, 10);
+    ctx.restore();
 
-const ringOpen = isFingerOpen(landmarks, 16, 14);
-const pinkyOpen = isFingerOpen(landmarks, 20, 18);
-
-if (indexOpen && middleOpen && ringOpen && pinkyOpen) {
-    return "PURPLE";
-}
-
-if (indexOpen && !middleOpen && !ringOpen && !pinkyOpen) {
-    return "BLUE";
-}
-
-if (!indexOpen && middleOpen && !ringOpen && !pinkyOpen) {
-    return "RED";
-}
-
-return "DORMANT";
+    createParticles(x, y, "#c000ff", 3);
 
 }
 
-// =====================================
-// MEDIAPIPE RESULTS
-// =====================================
+// UPDATE PARTICLES
+
+function updateParticles() {
+
+    particles = particles.filter(p => p.life > 0);
+
+    for (const p of particles) {
+
+        p.x += p.vx;
+        p.y += p.vy;
+
+        p.life -= 0.025;
+
+        ctx.globalAlpha = p.life;
+
+        ctx.fillStyle = p.color;
+
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = p.color;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            p.x,
+            p.y,
+            p.size,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+
+    }
+
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+
+}
+
+// ANIMATION LOOP
+
+function animate() {
+
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    updateParticles();
+
+    requestAnimationFrame(animate);
+
+}
+
+animate();
+
+// DETECT HANDS
 
 function onResults(results) {
 
-if (!results.multiHandLandmarks ||
-    results.multiHandLandmarks.length === 0) {
+    handPositions = [];
 
-    setStatus("DORMANT");
-    return;
+    if (!results.multiHandLandmarks ||
+        results.multiHandLandmarks.length === 0) {
+
+        statusText.textContent = "CURSED ENERGY: DORMANT";
+
+        purpleActive = false;
+
+        return;
+
+    }
+
+    for (
+        let i = 0;
+        i < results.multiHandLandmarks.length;
+        i++
+    ) {
+
+        const landmarks = results.multiHandLandmarks[i];
+
+        const index = landmarks[8];
+
+        const x = (1 - index.x) * canvas.width;
+        const y = index.y * canvas.height;
+
+        const label = results.multiHandedness[i].label;
+
+        const thumb = landmarks[4];
+        const middle = landmarks[12];
+        const ring = landmarks[16];
+        const pinky = landmarks[20];
+
+        const indexOpen = landmarks[8].y < landmarks[6].y;
+
+        const middleClosed = middle.y > landmarks[10].y;
+        const ringClosed = ring.y > landmarks[14].y;
+        const pinkyClosed = pinky.y > landmarks[18].y;
+
+        const active =
+            indexOpen &&
+            middleClosed &&
+            ringClosed &&
+            pinkyClosed;
+
+        if (active) {
+
+            handPositions.push({
+                x: x,
+                y: y,
+                label: label
+            });
+
+        }
+
+    }
+
+    // TWO HANDS DETECTED
+
+    if (handPositions.length >= 2) {
+
+        const hand1 = handPositions[0];
+        const hand2 = handPositions[1];
+
+        const dx = hand1.x - hand2.x;
+        const dy = hand1.y - hand2.y;
+
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        const centerX = (hand1.x + hand2.x) / 2;
+        const centerY = (hand1.y + hand2.y) / 2;
+
+        if (distance < 230) {
+
+            purpleActive = true;
+
+            statusText.textContent =
+                "HOLLOW PURPLE: ACTIVATED 🟣";
+
+            drawPurple(centerX, centerY);
+
+            if (Date.now() - lastPurpleTime > 1000) {
+
+                createParticles(
+                    centerX,
+                    centerY,
+                    "#d000ff",
+                    50
+                );
+
+                lastPurpleTime = Date.now();
+
+            }
+
+            return;
+
+        }
+
+    }
+
+    purpleActive = false;
+
+    // INDIVIDUAL ENERGY
+
+    for (const hand of handPositions) {
+
+        if (hand.label === "Left") {
+
+            drawOrb(
+                hand.x,
+                hand.y,
+                "#008cff",
+                40
+            );
+
+            createParticles(
+                hand.x,
+                hand.y,
+                "#008cff",
+                2
+            );
+
+            statusText.textContent = "BLUE: CURSED ENERGY 🔵";
+
+        } else {
+
+            drawOrb(
+                hand.x,
+                hand.y,
+                "#ff183c",
+                40
+            );
+
+            createParticles(
+                hand.x,
+                hand.y,
+                "#ff183c",
+                2
+            );
+
+            statusText.textContent = "RED: CURSED ENERGY 🔴";
+
+        }
+
+    }
+
+    if (handPositions.length === 0) {
+
+        statusText.textContent = "CURSED ENERGY: DORMANT";
+
+    }
+
 }
 
-for (const landmarks of results.multiHandLandmarks) {
-
-    const gesture = detectGesture(landmarks);
-
-    const index = getPosition(landmarks[8]);
-    const middle = getPosition(landmarks[12]);
-
-    if (gesture === "BLUE") {
-
-        setStatus("BLUE ENERGY 🔵");
-        blueEnergy(index.x, index.y);
-
-    }
-
-    else if (gesture === "RED") {
-
-        setStatus("RED ENERGY 🔴");
-        redEnergy(middle.x, middle.y);
-
-    }
-
-    else if (gesture === "PURPLE") {
-
-        setStatus("HOLLOW PURPLE 🟣");
-
-        const centerX = (index.x + middle.x) / 2;
-        const centerY = (index.y + middle.y) / 2;
-
-        purpleEnergy(centerX, centerY);
-
-    }
-
-    else {
-        setStatus("DORMANT");
-    }
-
-}
-
-}
-
-// =====================================
-// CAMERA ACTIVATION
-// =====================================
+// START CAMERA
 
 async function startCamera() {
 
-if (isRunning) return;
+    try {
 
-try {
+        statusText.textContent = "INITIALIZING...";
 
-    setStatus("INITIALIZING...");
+        hands = new Hands({
 
-    hands = new Hands({
-        locateFile: file =>
-            `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
-    });
+            locateFile: file =>
+                `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
 
-    hands.setOptions({
-        maxNumHands: 2,
-        modelComplexity: 1,
-        minDetectionConfidence: 0.7,
-        minTrackingConfidence: 0.7
-    });
+        });
 
-    hands.onResults(onResults);
+        hands.setOptions({
 
-    camera = new Camera(video, {
+            maxNumHands: 2,
 
-        onFrame: async () => {
-            await hands.send({ image: video });
-        },
+            modelComplexity: 1,
 
-        width: 640,
-        height: 480
+            minDetectionConfidence: 0.7,
 
-    });
+            minTrackingConfidence: 0.7
 
-    await camera.start();
+        });
 
-    isRunning = true;
+        hands.onResults(onResults);
 
-    startButton.textContent = "CURSED ENERGY ACTIVE";
+        camera = new Camera(video, {
 
-    setStatus("AWAKENED");
+            onFrame: async () => {
+
+                await hands.send({
+                    image: video
+                });
+
+            },
+
+            width: 640,
+            height: 480
+
+        });
+
+        await camera.start();
+
+        startButton.textContent = "TECHNIQUE ACTIVE";
+
+        statusText.textContent = "CURSED ENERGY: AWAKENED";
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+        statusText.textContent = "CAMERA ERROR";
+
+        alert(
+            "Allow camera permission and reopen the website using HTTPS."
+        );
+
+    }
 
 }
-
-catch (error) {
-
-    console.error("Camera error:", error);
-
-    setStatus("CAMERA ERROR");
-
-    alert(
-        "Camera could not start. Allow camera permission and use HTTPS."
-    );
-
-}
-
-}
-
-// =====================================
-// END OF ENERGY ENGINE
-// =====================================
