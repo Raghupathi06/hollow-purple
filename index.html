@@ -1,1 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hollow Purple</title>
 
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: radial-gradient(circle, #18002e, #030008);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: Arial, sans-serif;
+    color: white;
+}
+
+.container {
+    text-align: center;
+}
+
+h1 {
+    color: #d9a0ff;
+    font-size: 38px;
+    letter-spacing: 5px;
+    text-shadow: 0 0 20px purple;
+}
+
+.orb {
+    width: 150px;
+    height: 150px;
+    margin: 90px auto;
+    border-radius: 50%;
+
+    background: radial-gradient(
+        circle,
+        white 2%,
+        #c7a0ff 15%,
+        #8a00ff 40%,
+        #3000a0 70%,
+        transparent 75%
+    );
+
+    box-shadow:
+        0 0 30px #a000ff,
+        0 0 70px #8a00ff,
+        0 0 120px #4b00ff;
+
+    animation: energy 2s infinite alternate;
+    position: relative;
+}
+
+.orb::before,
+.orb::after {
+    content: "";
+    position: absolute;
+    inset: -35px;
+    border: 3px solid #b000ff;
+    border-radius: 50%;
+    animation: rotate 3s linear infinite;
+}
+
+.orb::after {
+    inset: -55px;
+    border-color: #5b8cff;
+    animation-direction: reverse;
+    animation-duration: 4s;
+}
+
+@keyframes energy {
+    from {
+        transform: scale(0.8);
+        filter: brightness(0.8);
+    }
+    to {
+        transform: scale(1.2);
+        filter: brightness(1.8);
+    }
+}
+
+@keyframes rotate {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+button {
+    padding: 15px 35px;
+    background: purple;
+    border: 2px solid #d9a0ff;
+    color: white;
+    font-size: 18px;
+    border-radius: 30px;
+    cursor: pointer;
+    box-shadow: 0 0 20px purple;
+}
+
+button:hover {
+    background: #a000ff;
+}
+
+.flash {
+    animation: blast 1.2s ease-out;
+}
+
+@keyframes blast {
+    0% {
+        transform: scale(1);
+        opacity: 1;
+    }
+    50% {
+        transform: scale(5);
+        opacity: 0.8;
+    }
+    100% {
+        transform: scale(15);
+        opacity: 0;
+    }
+}
+
+#message {
+    margin-top: 30px;
+    font-size: 24px;
+    color: #d9a0ff;
+    text-shadow: 0 0 15px purple;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>HOLLOW PURPLE</h1>
+
+<div class="orb" id="orb"></div>
+
+<button onclick="activate()">紫 — ACTIVATE</button>
+
+<div id="message">Cursed Energy: Charging...</div>
+
+</div>
+
+<script>
+
+function activate() {
+
+    const orb = document.getElementById("orb");
+    const message = document.getElementById("message");
+
+    message.innerHTML = "HOLLOW PURPLE!!";
+
+    orb.classList.remove("flash");
+
+    void orb.offsetWidth;
+
+    orb.classList.add("flash");
+
+    setTimeout(() => {
+        orb.classList.remove("flash");
+        message.innerHTML = "Cursed Energy: Charging...";
+    }, 1200);
+
+}
+
+</script>
+
+</body>
+</html>
