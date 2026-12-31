@@ -1,46 +1,46 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Hollow Purple | Gojo Satoru</title>
-
-    <link rel="stylesheet" href="style.css">
-
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gojo - Hollow Purple</title>
+<link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-    <video id="camera" autoplay playsinline></video>
+<div class="scene">
 
-    <canvas id="canvas"></canvas>
+    <div class="title">GOJO SATORU</div>
 
-    <div class="interface">
-        <h1>HOLLOW PURPLE</h1>
-        <p>IMAGINARY TECHNIQUE</p>
+    <div class="character">
 
-        <div id="status">CURSED ENERGY: DORMANT</div>
-    </div>
+        <div class="aura"></div>
 
-    <div class="controls">
-
-        <button id="start" onclick="startCamera()">
-            ACTIVATE TECHNIQUE
-        </button>
-
-        <div class="instructions">
-            <p>🔵 Left Hand - BLUE</p>
-            <p>🔴 Right Hand - RED</p>
-            <p>🟣 Bring Hands Together - PURPLE</p>
+        <div class="hand">
+            <div class="palm"></div>
+            <div class="finger finger1"></div>
+            <div class="finger finger2"></div>
+            <div class="finger finger3"></div>
+            <div class="finger finger4"></div>
+            <div class="thumb"></div>
         </div>
 
+        <div class="orb blue" id="blue"></div>
+        <div class="orb red" id="red"></div>
+        <div class="orb purple" id="purple"></div>
+
     </div>
 
-    <script src="script.js"></script>
+    <div class="glitch"></div>
+
+    <div id="message">CURSED TECHNIQUE</div>
+
+    <button id="startBtn">HOLLOW PURPLE</button>
+
+</div>
+
+<script src="script.js"></script>
 
 </body>
 </html>
