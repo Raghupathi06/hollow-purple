@@ -20,6 +20,58 @@ function resizeCanvas() {
 
 resizeCanvas();
 window.addEventListener("resize", resizeCanvas);
+function createParticles() {
+
+    particles = [];
+
+    for (let i = 0; i < 120; i++) {
+
+        particles.push({
+            x: canvas.width / 2,
+            y: canvas.height / 2,
+            angle: Math.random() * Math.PI * 2,
+            speed: Math.random() * 3 + 1,
+            size: Math.random() * 4 + 1,
+            life: 100
+        });
+
+    }
+}
+
+function animateParticles() {
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (particleActive) {
+
+        particles.forEach((p, i) => {
+
+            p.x += Math.cos(p.angle) * p.speed;
+            p.y += Math.sin(p.angle) * p.speed;
+
+            p.life--;
+
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+
+            ctx.fillStyle = "#d86aff";
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = "#a000ff";
+
+            ctx.fill();
+
+            if (p.life <= 0) {
+                particles.splice(i, 1);
+            }
+
+        });
+
+    }
+
+    requestAnimationFrame(animateParticles);
+}
+
+animateParticles();
 const wait = ms =>
     new Promise(resolve => setTimeout(resolve, ms));
 
