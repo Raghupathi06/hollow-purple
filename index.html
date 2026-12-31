@@ -1,48 +1,59 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Gojo - Hollow Purple</title>
-<link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Gojo Satoru - Hollow Purple</title>
+
+    <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-<div class="scene">
+    <main class="scene">
 
-    <div class="title">GOJO SATORU</div>
+        <h1>GOJO SATORU</h1>
+        <p class="subtitle">THE STRONGEST SORCERER</p>
 
-    <div class="character">
+        <div class="character">
 
-        <div class="aura"></div>
+            <div class="aura"></div>
 
-        <div class="hand">
-            <div class="palm"></div>
-            <div class="finger finger1"></div>
-            <div class="finger finger2"></div>
-            <div class="finger finger3"></div>
-            <div class="finger finger4"></div>
-            <div class="thumb"></div>
+            <div class="hand">
+
+                <div class="palm"></div>
+
+                <div class="finger index"></div>
+                <div class="finger middle"></div>
+                <div class="finger ring"></div>
+                <div class="finger little"></div>
+
+                <div class="thumb"></div>
+
+            </div>
+
+            <div class="orb blue" id="blue"></div>
+            <div class="orb red" id="red"></div>
+            <div class="orb purple" id="purple"></div>
+
         </div>
 
-        <div class="orb blue" id="blue"></div>
-        <div class="orb red" id="red"></div>
-        <div class="orb purple" id="purple"></div>
+        <canvas id="vfx"></canvas>
 
-    </div>
+        <div class="glitch" id="glitch"></div>
 
-    <canvas id="vfx"></canvas>
+        <h2 id="message">CURSED TECHNIQUE</h2>
 
-<div class="glitch"></div>
+        <button id="startBtn">
+            HOLLOW PURPLE
+        </button>
 
-    <div id="message">CURSED TECHNIQUE</div>
+    </main>
 
-    <button id="startBtn">HOLLOW PURPLE</button>
-
-</div>
-
-<script src="script.js"></script>
+    <script src="script.js"></script>
 
 </body>
 </html>
