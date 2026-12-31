@@ -5,88 +5,285 @@
 }
 
 body {
-    background: #020008;
+    background: #030008;
     color: white;
     font-family: Arial, sans-serif;
     overflow: hidden;
 }
 
-#camera {
-    position: fixed;
+.scene {
+    height: 100vh;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transform: scaleX(-1);
-    opacity: 0.35;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    background:
+    radial-gradient(circle, #32104d, #08000e 70%);
 }
 
-#canvas {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-}
-
-.interface {
-    position: fixed;
-    top: 30px;
-    width: 100%;
-    text-align: center;
-    z-index: 5;
-}
-
-h1 {
-    font-size: clamp(25px, 6vw, 45px);
-    letter-spacing: 6px;
-    color: #e2b5ff;
-    text-shadow: 0 0 25px #a000ff;
-}
-
-.interface p {
-    margin-top: 10px;
+.title {
+    position: absolute;
+    top: 35px;
+    font-size: 30px;
+    font-weight: 900;
     letter-spacing: 5px;
-    color: #b98cff;
+    text-shadow: 0 0 20px #c000ff;
 }
 
-#status {
-    margin-top: 20px;
-    font-size: 14px;
-    letter-spacing: 2px;
+.character {
+    position: relative;
+    width: 320px;
+    height: 430px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
 }
 
-.controls {
-    position: fixed;
-    bottom: 25px;
-    width: 100%;
+/* PURPLE AURA */
+
+.aura {
+    position: absolute;
+    width: 260px;
+    height: 350px;
+    border-radius: 50%;
+    background: radial-gradient(
+        ellipse,
+        rgba(204, 0, 255, .35),
+        rgba(128, 0, 255, .15),
+        transparent 70%
+    );
+
+    filter: blur(15px);
+    animation: aura 2s infinite alternate;
+}
+
+@keyframes aura {
+    from {
+        transform: scale(.9);
+        opacity: .5;
+    }
+
+    to {
+        transform: scale(1.2);
+        opacity: 1;
+    }
+}
+
+/* HAND */
+
+.hand {
+    position: absolute;
+    width: 150px;
+    height: 200px;
+    bottom: 45px;
+    left: 85px;
+    z-index: 3;
+    filter: drop-shadow(0 0 12px #bd5aff);
+}
+
+.palm {
+    position: absolute;
+    width: 100px;
+    height: 115px;
+    bottom: 0;
+    left: 25px;
+    background: linear-gradient(120deg, #e5b5ff, #7950a8);
+    border-radius: 45px 45px 25px 25px;
+}
+
+.finger {
+    position: absolute;
+    width: 24px;
+    border-radius: 20px;
+    bottom: 95px;
+    background: linear-gradient(90deg, #a879ce, #f1d2ff);
+}
+
+.finger1 {
+    height: 105px;
+    left: 48px;
+}
+
+.finger2 {
+    height: 125px;
+    left: 78px;
+}
+
+.finger3 {
+    height: 70px;
+    left: 108px;
+}
+
+.finger4 {
+    height: 55px;
+    left: 132px;
+}
+
+.thumb {
+    position: absolute;
+    width: 27px;
+    height: 65px;
+    bottom: 15px;
+    left: 8px;
+    border-radius: 20px;
+    background: #c99ae9;
+    transform: rotate(-45deg);
+}
+
+/* ENERGY */
+
+.orb {
+    position: absolute;
+    width: 65px;
+    height: 65px;
+    border-radius: 50%;
+    opacity: 0;
+    z-index: 5;
+    transition: opacity .5s;
+}
+
+.blue {
+    left: 0;
+    top: 170px;
+
+    background: radial-gradient(circle, white, #168aff, #002aff);
+
+    box-shadow:
+    0 0 20px #008cff,
+    0 0 50px #0055ff,
+    0 0 100px #008cff;
+}
+
+.red {
+    right: 0;
+    top: 170px;
+
+    background: radial-gradient(circle, white, #ff4444, #a00000);
+
+    box-shadow:
+    0 0 20px red,
+    0 0 50px #ff0033,
+    0 0 100px red;
+}
+
+.purple {
+    width: 100px;
+    height: 100px;
+    top: 150px;
+    left: 110px;
+
+    background: radial-gradient(
+        circle,
+        white 2%,
+        #e7a0ff 15%,
+        #b000ff 45%,
+        #3900ff 75%
+    );
+
+    box-shadow:
+    0 0 30px #e000ff,
+    0 0 70px #a000ff,
+    0 0 130px #7000ff;
+}
+
+.active {
+    opacity: 1;
+}
+
+/* ENERGY ROTATION */
+
+.orbit {
+    animation: orbit 1s infinite alternate;
+}
+
+@keyframes orbit {
+    from {
+        transform: translateY(-15px) scale(.9);
+    }
+
+    to {
+        transform: translateY(15px) scale(1.2);
+    }
+}
+
+/* PURPLE EXPLOSION */
+
+.explode {
+    animation: explosion .5s infinite alternate;
+}
+
+@keyframes explosion {
+    from {
+        transform: scale(1);
+        filter: brightness(1);
+    }
+
+    to {
+        transform: scale(2.5);
+        filter: brightness(2);
+    }
+}
+
+/* GLITCH */
+
+.glitch {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 8;
+
+    background: repeating-linear-gradient(
+        transparent 0px,
+        rgba(255, 0, 255, .15) 3px,
+        transparent 6px
+    );
+}
+
+.glitch.active {
+    opacity: 1;
+    animation: glitch .15s infinite;
+}
+
+@keyframes glitch {
+    0% {
+        transform: translateX(-4px);
+    }
+
+    50% {
+        transform: translateX(4px);
+    }
+
+    100% {
+        transform: translateX(-2px);
+    }
+}
+
+#message {
+    position: absolute;
+    bottom: 115px;
+    font-size: 17px;
+    letter-spacing: 4px;
+    color: #e5baff;
+    text-shadow: 0 0 20px purple;
     text-align: center;
-    z-index: 10;
 }
 
 button {
+    position: absolute;
+    bottom: 45px;
     padding: 15px 30px;
-    border: 2px solid #d5a0ff;
-    border-radius: 30px;
-    background: #480080;
+    background: #5900a8;
     color: white;
-    font-size: 15px;
-    box-shadow: 0 0 25px #a000ff;
+    border: 1px solid #d000ff;
+    border-radius: 30px;
+    box-shadow: 0 0 25px purple;
+    font-weight: bold;
+    letter-spacing: 2px;
 }
 
-button:active {
-    background: #a000ff;
-}
-
-.instructions {
-    margin-top: 15px;
-    font-size: 13px;
-    line-height: 1.8;
-    text-shadow: 0 0 10px black;
-}
-
-@media(max-width: 600px) {
-
-    h1 {
-        letter-spacing: 3px;
-    }
-
+button:disabled {
+    opacity: .6;
 }
